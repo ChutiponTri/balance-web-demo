@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BalanceAI — Physio Sway Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --bg2: #0f1729;
+    --card: #131d35;
+    --border: #1e2d50;
+    --accent: #00e5ff;
+    --accent2: #ff6b6b;
+    --accent3: #a8ff78;
+    --text: #e8eeff;
+    --muted: #5a6a90;
+    --low: #a8ff78;
+    --mid: #ffd166;
+    --high: #ff6b6b;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 24px 20px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+    padding-top: 12px;
+  }
+
+  .header .badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 14px;
+    text-transform: uppercase;
+  }
+
+  .header h1 {
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header h1 span {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: var(--muted);
+    -webkit-text-fill-color: var(--muted);
+    margin-top: 6px;
+    font-family: var(--font-mono);
+  }
+
+  /* Info card */
+  .info-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .info-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .info-card h3 {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  .info-card p {
+    font-size: 13px;
+    color: #8899bb;
+    line-height: 1.7;
+    font-family: var(--font-mono);
+    font-weight: 300;
+  }
+
+  /* Steps */
+  .steps {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: border-color 0.3s;
+  }
+
+  .step.active {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.05);
+  }
+
+  .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+
+  .step.active .step-num {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .step p {
+    font-size: 13px;
+    color: #8899bb;
+    font-family: var(--font-mono);
+    font-weight: 300;
+  }
+
+  /* Sensor display */
+  .sensor-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .sensor-val {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+
+  .sensor-val .axis {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .sensor-val .val {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--accent);
+    transition: color 0.2s;
+  }
+
+  /* Canvas */
+  .chart-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .chart-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100px;
+    display: block;
+    border-radius: 6px;
+  }
+
+  /* Timer ring */
+  .timer-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .timer-ring {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin-bottom: 10px;
+  }
+
+  .timer-ring svg {
+    transform: rotate(-90deg);
+    width: 140px;
+    height: 140px;
+  }
+
+  .timer-ring .track {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 6;
+  }
+
+  .timer-ring .prog {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 376;
+    stroke-dashoffset: 376;
+    transition: stroke-dashoffset 1s linear;
+  }
+
+  .timer-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .timer-num {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .timer-sub {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-top: 4px;
+  }
+
+  /* Button */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .btn {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,229,255,0.3);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--muted);
+    color: var(--text);
+  }
+
+  /* Result card */
+  .result-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 20px;
+    text-align: center;
+    display: none;
+    animation: fadeUp 0.5s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card.show { display: block; }
+
+  .risk-ring {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .risk-ring::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: conic-gradient(var(--risk-color) var(--risk-pct), var(--border) 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 6px), white calc(100% - 6px));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), white calc(100% - 6px));
+  }
+
+  .risk-icon { font-size: 28px; margin-bottom: 4px; }
+  .risk-score {
+    font-size: 13px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+  }
+
+  .risk-label {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .risk-desc {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-weight: 300;
+    line-height: 1.7;
+    margin-bottom: 20px;
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+
+  .stat-box .s-val {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    color: var(--accent);
+    font-weight: 400;
+  }
+
+  .stat-box .s-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  /* Physio note */
+  .physio-note {
+    background: rgba(0,229,255,0.05);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    text-align: left;
+    margin-top: 12px;
+  }
+
+  .physio-note .note-title {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .physio-note p {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #8899bb;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* No sensor fallback */
+  .no-sensor {
+    background: rgba(255,107,107,0.08);
+    border: 1px solid rgba(255,107,107,0.3);
+    border-radius: 10px;
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent2);
+    line-height: 1.7;
+    display: none;
+    margin-bottom: 16px;
+  }
+
+  .no-sensor.show { display: block; }
+
+  /* Demo mode indicator */
+  .demo-indicator {
+    background: rgba(255,209,102,0.1);
+    border: 1px solid rgba(255,209,102,0.3);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--mid);
+    margin-bottom: 16px;
+    display: none;
+    text-align: center;
+  }
+  .demo-indicator.show { display: block; }
+
+  /* Status dot */
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    display: inline-block;
+    margin-right: 8px;
+    transition: background 0.3s;
+  }
+  .status-dot.active {
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+    animation: pulse 1s ease infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    letter-spacing: 1px;
+  }
+
+  /* Hana tag */
+  .hana-tag {
+    text-align: center;
+    padding-top: 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="badge">⚕ Physiotherapy AI Demo</div>
+    <h1>BALANCE<br/>SWAY TEST
+      <span>POSTURAL STABILITY ASSESSMENT</span>
+    </h1>
+  </div>
+
+  <div class="info-card">
+    <h3>📱 What is this?</h3>
+    <p>
+      This demo uses your device's <strong style="color:var(--accent)">accelerometer</strong> to
+      measure postural sway — the small movements your body makes while trying to stand still.
+      More sway = higher fall risk. Used by physiotherapists worldwide to screen elderly patients.
+    </p>
+  </div>
+
+  <div class="no-sensor" id="noSensor">
+    ⚠️ DeviceMotion API not available on this device/browser.<br/>
+    Running in <strong>DEMO MODE</strong> with simulated sensor data.<br/>
+    On mobile: use Chrome on Android or Safari on iOS (may require HTTPS).
+  </div>
+
+  <div class="demo-indicator" id="demoIndicator">
+    🎮 DEMO MODE ACTIVE — Simulated sensor data
+  </div>
+
+  <div class="steps" id="stepsWrap">
+    <div class="step active" id="step1">
+      <div class="step-num">1</div>
+      <p>Hold phone flat against your chest / in pocket. Stand straight, feet shoulder-width.</p>
+    </div>
+    <div class="step" id="step2">
+      <div class="step-num">2</div>
+      <p>Press START and stand as still as possible for 30 seconds. Eyes open.</p>
+    </div>
+    <div class="step" id="step3">
+      <div class="step-num">3</div>
+      <p>Receive your sway score and fall-risk assessment instantly.</p>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">READY TO START</span>
+  </div>
+
+  <div class="sensor-grid">
+    <div class="sensor-val">
+      <div class="axis">ACC-X</div>
+      <div class="val" id="vx">0.00</div>
+    </div>
+    <div class="sensor-val">
+      <div class="axis">ACC-Y</div>
+      <div class="val" id="vy">0.00</div>
+    </div>
+    <div class="sensor-val">
+      <div class="axis">ACC-Z</div>
+      <div class="val" id="vz">0.00</div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-label">📈 Real-time Sway Signal (RMS m/s²)</div>
+    <canvas id="swayChart" width="440" height="100"></canvas>
+  </div>
+
+  <div class="timer-wrap">
+    <div class="timer-ring">
+      <svg viewBox="0 0 140 140">
+        <circle class="track" cx="70" cy="70" r="60"/>
+        <circle class="prog" cx="70" cy="70" r="60" id="timerProg"/>
+      </svg>
+      <div class="timer-center">
+        <div class="timer-num" id="timerNum">30</div>
+        <div class="timer-sub">SECONDS</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btnStart">▶ START TEST</button>
+    <button class="btn btn-secondary" id="btnReset">↺ RESET</button>
+  </div>
+
+  <!-- Result -->
+  <div class="result-card" id="resultCard">
+    <div class="risk-ring" id="riskRing">
+      <div class="risk-icon" id="riskIcon">🟢</div>
+      <div class="risk-score" id="riskScore">0.00</div>
+    </div>
+    <div class="risk-label" id="riskLabel">LOW RISK</div>
+    <div class="risk-desc" id="riskDesc">Your postural sway is within normal range.</div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="s-val" id="statRMS">—</div>
+        <div class="s-label">Avg RMS</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-val" id="statPeak">—</div>
+        <div class="s-label">Peak</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-val" id="statSamples">—</div>
+        <div class="s-label">Samples</div>
+      </div>
+    </div>
+
+    <div class="physio-note" id="physioNote">
+      <div class="note-title">🏥 Physiotherapy Note</div>
+      <p id="physioText">Assessment result will appear here.</p>
+    </div>
+  </div>
+
+  <div class="hana-tag">made with ♥ by Hana Chan · physio ai demo</div>
+</div>
+
+<script>
+// ─── State ──────────────────────────────────────────────────
+const DURATION = 30;
+const CANVAS_POINTS = 100;
+
+let isRunning = false;
+let isDemoMode = false;
+let timeLeft = DURATION;
+let timerInterval = null;
+let readings = [];      // raw RMS values
+let chartBuffer = new Array(CANVAS_POINTS).fill(0);
+let totalSamples = 0;
+let peakRMS = 0;
+let sumRMS = 0;
+let demoPhase = 0;
+
+// ─── DOM refs ────────────────────────────────────────────────
+const btnStart   = document.getElementById('btnStart');
+const btnReset   = document.getElementById('btnReset');
+const timerNum   = document.getElementById('timerNum');
+const timerProg  = document.getElementById('timerProg');
+const statusDot  = document.getElementById('statusDot');
+const statusText = document.getElementById('statusText');
+const vx = document.getElementById('vx');
+const vy = document.getElementById('vy');
+const vz = document.getElementById('vz');
+const canvas     = document.getElementById('swayChart');
+const ctx2d      = canvas.getContext('2d');
+const resultCard = document.getElementById('resultCard');
+const noSensor   = document.getElementById('noSensor');
+const demoInd    = document.getElementById('demoIndicator');
+
+// ─── Canvas sizing ───────────────────────────────────────────
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width - 32;
+  canvas.height = 100;
+}
+resizeCanvas();
+window.addEventListener('resize', () => { resizeCanvas(); drawChart(); });
+
+// ─── Draw chart ──────────────────────────────────────────────
+function drawChart() {
+  const w = canvas.width, h = canvas.height;
+  ctx2d.clearRect(0, 0, w, h);
+
+  // Background
+  ctx2d.fillStyle = '#0a0f1e';
+  ctx2d.fillRect(0, 0, w, h);
+
+  // Grid lines
+  ctx2d.strokeStyle = 'rgba(30,45,80,0.8)';
+  ctx2d.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = (i / 4) * h;
+    ctx2d.beginPath();
+    ctx2d.moveTo(0, y); ctx2d.lineTo(w, y);
+    ctx2d.stroke();
+  }
+
+  if (chartBuffer.every(v => v === 0)) return;
+
+  const maxVal = Math.max(...chartBuffer, 0.5);
+  const pts = chartBuffer.map((v, i) => ({
+    x: (i / (CANVAS_POINTS - 1)) * w,
+    y: h - (v / maxVal) * h * 0.85 - h * 0.05
+  }));
+
+  // Fill gradient
+  const grad = ctx2d.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, 'rgba(0,229,255,0.3)');
+  grad.addColorStop(1, 'rgba(0,229,255,0.0)');
+
+  ctx2d.beginPath();
+  ctx2d.moveTo(pts[0].x, h);
+  pts.forEach(p => ctx2d.lineTo(p.x, p.y));
+  ctx2d.lineTo(pts[pts.length-1].x, h);
+  ctx2d.closePath();
+  ctx2d.fillStyle = grad;
+  ctx2d.fill();
+
+  // Line
+  ctx2d.beginPath();
+  pts.forEach((p, i) => i === 0 ? ctx2d.moveTo(p.x, p.y) : ctx2d.lineTo(p.x, p.y));
+  ctx2d.strokeStyle = '#00e5ff';
+  ctx2d.lineWidth = 2;
+  ctx2d.stroke();
+
+  // Threshold line (0.3 = moderate risk boundary)
+  const thresh = h - (0.3 / maxVal) * h * 0.85 - h * 0.05;
+  ctx2d.beginPath();
+  ctx2d.setLineDash([4, 4]);
+  ctx2d.moveTo(0, thresh); ctx2d.lineTo(w, thresh);
+  ctx2d.strokeStyle = 'rgba(255,209,102,0.4)';
+  ctx2d.lineWidth = 1;
+  ctx2d.stroke();
+  ctx2d.setLineDash([]);
+}
+
+// ─── Process one accelerometer reading ───────────────────────
+function processReading(x, y, z) {
+  if (!isRunning) return;
+
+  // Remove gravity component approximation using high-pass concept
+  // Simple approach: RMS of all axes (total acceleration magnitude deviation)
+  const magnitude = Math.sqrt(x * x + y * y + z * z);
+  // Gravity is ~9.8 m/s². Sway = deviation from baseline.
+  // We track magnitude variance over time. Simple abs from 9.8:
+  const sway = Math.abs(magnitude - 9.81);
+
+  totalSamples++;
+  sumRMS += sway;
+  if (sway > peakRMS) peakRMS = sway;
+
+  // Update display
+  vx.textContent = x.toFixed(2);
+  vy.textContent = y.toFixed(2);
+  vz.textContent = z.toFixed(2);
+
+  // Color feedback
+  const color = sway > 1.0 ? '#ff6b6b' : sway > 0.4 ? '#ffd166' : '#00e5ff';
+  vx.style.color = vy.style.color = vz.style.color = color;
+
+  // Push to chart buffer
+  chartBuffer.shift();
+  chartBuffer.push(sway);
+  readings.push(sway);
+
+  drawChart();
+}
+
+// ─── Demo mode: simulate sway ────────────────────────────────
+let demoInterval = null;
+
+function startDemo() {
+  let t = 0;
+  demoInterval = setInterval(() => {
+    if (!isRunning) { clearInterval(demoInterval); return; }
+    t += 0.1;
+    // Simulate realistic postural sway (low-frequency oscillation ~0.1-3Hz + noise)
+    const swayAmp = 0.3 + Math.sin(t * 0.5) * 0.1;  // low freq drift
+    const noise = (Math.random() - 0.5) * 0.4;
+    const g = 9.81;
+    // Simulate x,y,z with gravity mostly on z-axis (phone in pocket/chest)
+    const x = swayAmp * Math.sin(t * 1.2) + noise * 0.3;
+    const y = swayAmp * Math.cos(t * 0.8) + noise * 0.2;
+    const z = g + swayAmp * Math.sin(t * 0.3) + noise * 0.1;
+    processReading(x, y, z);
+  }, 50); // 20Hz
+}
+
+// ─── Real sensor ─────────────────────────────────────────────
+function handleMotion(event) {
+  if (!isRunning) return;
+  const acc = event.accelerationIncludingGravity;
+  if (!acc) return;
+  processReading(acc.x || 0, acc.y || 0, acc.z || 0);
+}
+
+// ─── Timer countdown ─────────────────────────────────────────
+function startCountdown() {
+  const circumference = 376; // 2 * PI * 60 (radius)
+  timeLeft = DURATION;
+  timerNum.textContent = timeLeft;
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    timerNum.textContent = timeLeft;
+    const progress = (DURATION - timeLeft) / DURATION;
+    timerProg.style.strokeDashoffset = circumference * (1 - progress);
+
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      stopTest();
+    }
+  }, 1000);
+}
+
+// ─── Start / Stop ─────────────────────────────────────────────
+function startTest() {
+  isRunning = true;
+  readings = [];
+  chartBuffer = new Array(CANVAS_POINTS).fill(0);
+  totalSamples = 0;
+  peakRMS = 0;
+  sumRMS = 0;
+
+  btnStart.disabled = true;
+  statusDot.classList.add('active');
+  statusText.textContent = 'RECORDING SWAY DATA...';
+  resultCard.classList.remove('show');
+
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step2').classList.add('active');
+
+  // Try real sensor first
+  if (typeof DeviceMotionEvent !== 'undefined') {
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      // iOS 13+ requires permission
+      DeviceMotionEvent.requestPermission()
+        .then(perm => {
+          if (perm === 'granted') {
+            window.addEventListener('devicemotion', handleMotion);
+          } else {
+            activateDemo();
+          }
+        })
+        .catch(() => activateDemo());
+    } else {
+      window.addEventListener('devicemotion', handleMotion);
+      // Test if we actually get data after 500ms
+      setTimeout(() => {
+        if (totalSamples === 0) activateDemo();
+      }, 500);
+    }
+  } else {
+    activateDemo();
+  }
+
+  startCountdown();
+}
+
+function activateDemo() {
+  if (!isDemoMode) {
+    isDemoMode = true;
+    noSensor.classList.add('show');
+    demoInd.classList.add('show');
+    startDemo();
+  }
+}
+
+function stopTest() {
+  isRunning = false;
+  clearInterval(timerInterval);
+  clearInterval(demoInterval);
+  window.removeEventListener('devicemotion', handleMotion);
+
+  statusDot.classList.remove('active');
+  statusText.textContent = 'TEST COMPLETE';
+  document.getElementById('step2').classList.remove('active');
+  document.getElementById('step3').classList.add('active');
+
+  showResult();
+}
+
+function resetTest() {
+  isRunning = false;
+  clearInterval(timerInterval);
+  clearInterval(demoInterval);
+  isDemoMode = false;
+  window.removeEventListener('devicemotion', handleMotion);
+
+  readings = [];
+  chartBuffer = new Array(CANVAS_POINTS).fill(0);
+  totalSamples = 0; peakRMS = 0; sumRMS = 0;
+  timeLeft = DURATION;
+
+  timerNum.textContent = DURATION;
+  timerProg.style.strokeDashoffset = 376;
+
+  vx.textContent = vy.textContent = vz.textContent = '0.00';
+  vx.style.color = vy.style.color = vz.style.color = 'var(--accent)';
+
+  statusDot.classList.remove('active');
+  statusText.textContent = 'READY TO START';
+  btnStart.disabled = false;
+
+  noSensor.classList.remove('show');
+  demoInd.classList.remove('show');
+  resultCard.classList.remove('show');
+
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  document.getElementById('step1').classList.add('active');
+
+  drawChart();
+}
+
+// ─── Show result & classify risk ─────────────────────────────
+function showResult() {
+  const avgRMS = totalSamples > 0 ? sumRMS / totalSamples : 0;
+
+  // Classification thresholds (m/s² sway deviation)
+  // Research-based: normal elderly < 0.2, moderate 0.2-0.5, high > 0.5
+  let riskLevel, riskColor, riskIcon, riskDesc, physioText, pct;
+
+  if (avgRMS < 0.2) {
+    riskLevel = 'LOW RISK';
+    riskColor = 'var(--low)';
+    riskIcon = '✅';
+    pct = '25%';
+    riskDesc = 'Postural sway is within normal range.\nBalance control appears stable.';
+    physioText = 'ผู้ป่วยมีการทรงตัวที่ดี (Good balance control).\n\nClinical note: Static balance within normal limits. Consider dynamic balance tests (Timed Up and Go, Functional Reach) for a comprehensive assessment. Regular balance training can maintain stability in older adults.';
+  } else if (avgRMS < 0.5) {
+    riskLevel = 'MODERATE RISK';
+    riskColor = 'var(--mid)';
+    riskIcon = '⚠️';
+    pct = '60%';
+    riskDesc = 'Elevated sway detected. Some balance\ndifficulty present — monitor carefully.';
+    physioText = 'ควรประเมินเพิ่มเติมและเริ่มโปรแกรมฝึกการทรงตัว (Balance training recommended).\n\nClinical note: Sway index above normal range. Recommend: Romberg test with eyes closed, ankle proprioception assessment, and consideration of vestibular screening. Prescribe progressive balance exercises 3×/week. High relevance in rural Thailand where PT access is limited — this tool enables early screening.';
+  } else {
+    riskLevel = 'HIGH RISK';
+    riskColor = 'var(--high)';
+    riskIcon = '🚨';
+    pct = '90%';
+    riskDesc = 'Significant sway detected. High fall risk.\nImmediate physiotherapy evaluation advised.';
+    physioText = 'ความเสี่ยงสูงมาก — ควรพบนักกายภาพบำบัดโดยเร็ว (Urgent PT referral needed).\n\nClinical note: Marked postural instability. Priority: fall prevention program, home hazard assessment, possible medication review (polypharmacy affects balance). In Thai healthcare context: refer to PT at โรงพยาบาลชุมชน. Consider assistive device assessment and family education.';
+  }
+
+  // Update DOM
+  document.getElementById('riskRing').style.setProperty('--risk-color', riskColor);
+  document.getElementById('riskRing').style.setProperty('--risk-pct', pct);
+  document.getElementById('riskIcon').textContent = riskIcon;
+  document.getElementById('riskScore').textContent = avgRMS.toFixed(3) + ' m/s²';
+  document.getElementById('riskLabel').textContent = riskLevel;
+  document.getElementById('riskLabel').style.color = riskColor;
+  document.getElementById('riskDesc').textContent = riskDesc;
+
+  document.getElementById('statRMS').textContent = avgRMS.toFixed(3);
+  document.getElementById('statPeak').textContent = peakRMS.toFixed(3);
+  document.getElementById('statSamples').textContent = totalSamples;
+
+  document.getElementById('physioText').textContent = physioText;
+
+  resultCard.classList.add('show');
+  resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ─── Events ───────────────────────────────────────────────────
+btnStart.addEventListener('click', startTest);
+btnReset.addEventListener('click', resetTest);
+
+// Initial draw
+drawChart();
+</script>
+</body>
+</html>
